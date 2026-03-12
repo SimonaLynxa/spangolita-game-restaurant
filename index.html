@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spangolita — Restaurant in Madrid</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: Calibri, 'Segoe UI', sans-serif; background: #F5F0EB; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+  .card { background: #fff; border-radius: 16px; max-width: 520px; width: 100%; box-shadow: 0 4px 24px rgba(44,24,16,0.12); overflow: hidden; }
+  .scene-bar { background: #2C1810; padding: 14px 20px; color: #fff; font-size: 14px; letter-spacing: 1px; }
+  .content { padding: 20px 24px 24px; }
+  .waiter-bubble { background: #F9F6F2; border-radius: 12px; padding: 14px 18px; border-left: 4px solid #6B7B3A; margin-bottom: 12px; }
+  .waiter-label { font-size: 11px; color: #6B7B3A; font-weight: bold; margin-bottom: 4px; }
+  .waiter-text { font-size: 17px; color: #2C1810; font-family: Georgia, serif; font-style: italic; }
+  .instruction { color: #64748B; font-size: 13px; line-height: 1.4; margin-bottom: 6px; }
+  .question { color: #2C1810; font-size: 15px; font-weight: bold; margin-bottom: 16px; }
+  .option-btn { display: block; width: 100%; text-align: left; background: #fff; border: 2px solid #E8E2DA; border-radius: 10px; padding: 12px 16px; margin-bottom: 10px; cursor: pointer; font-size: 15px; color: #2C1810; font-family: Calibri, sans-serif; transition: all 0.2s; line-height: 1.4; }
+  .option-btn:hover:not(.locked) { border-color: #4A6FA5; background: #F0F4FA; }
+  .option-btn .es { color: #B85042; font-weight: bold; }
+  .option-btn.correct { background: #E8F5E9; border-color: #6B7B3A; }
+  .option-btn.wrong { background: #FFEBEE; border-color: #B85042; }
+  .option-btn.reveal-correct { background: #E8F5E9; border-color: #6B7B3A; }
+  .feedback { border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; font-size: 14px; color: #2C1810; line-height: 1.4; }
+  .feedback.good { background: #E8F5E9; border-left: 4px solid #6B7B3A; }
+  .feedback.hint { background: #FFF3E0; border-left: 4px solid #C89B3C; }
+  .next-btn { background: #B85042; color: #fff; border: none; border-radius: 10px; padding: 12px 0; width: 100%; font-size: 15px; font-family: Georgia, serif; cursor: pointer; transition: background 0.2s; }
+  .next-btn:hover { background: #8B2252; }
+  .progress-bar { max-width: 520px; width: 100%; margin-bottom: 16px; }
+  .progress-info { display: flex; justify-content: space-between; font-size: 12px; color: #64748B; margin-bottom: 4px; }
+  .progress-track { height: 6px; background: #F9F6F2; border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #B85042, #C89B3C); border-radius: 3px; transition: width 0.4s; }
+  .footer { margin-top: 12px; color: #64748B; font-size: 11px; }
+  .welcome-card, .result-card { text-align: center; padding: 40px 32px; }
+  .welcome-card h1 { font-family: Georgia, serif; color: #2C1810; font-size: 28px; margin-bottom: 4px; }
+  .welcome-card .sub { color: #B85042; font-size: 14px; letter-spacing: 3px; margin-bottom: 20px; }
+  .welcome-card .line { width: 60px; height: 3px; background: #B85042; margin: 0 auto 20px; border-radius: 2px; }
+  .welcome-card h2 { font-family: Georgia, serif; color: #2C1810; font-size: 22px; margin-bottom: 12px; }
+  .welcome-card p { color: #64748B; font-size: 15px; line-height: 1.6; margin-bottom: 24px; }
+  .start-btn { background: #B85042; color: #fff; border: none; border-radius: 10px; padding: 14px 40px; font-size: 17px; font-family: Georgia, serif; cursor: pointer; transition: background 0.2s; }
+  .start-btn:hover { background: #8B2252; }
+  .result-card .stars { font-size: 48px; margin-bottom: 12px; }
+  .result-card h2 { color: #2C1810; font-size: 26px; margin-bottom: 8px; font-family: Georgia, serif; }
+  .result-card .line { width: 60px; height: 3px; background: #C89B3C; margin: 0 auto 20px; border-radius: 2px; }
+  .result-card .score-big { font-size: 64px; font-weight: bold; color: #B85042; margin-bottom: 8px; }
+  .result-card .pct { color: #64748B; font-size: 16px; margin-bottom: 8px; }
+  .result-card .msg { background: #F9F6F2; border-radius: 10px; padding: 16px; margin: 16px 0 24px; color: #2C1810; font-size: 15px; line-height: 1.5; }
+  .restart-btn { background: #6B7B3A; color: #fff; border: none; border-radius: 10px; padding: 12px 36px; font-size: 16px; font-family: Georgia, serif; cursor: pointer; transition: background 0.2s; }
+  .restart-btn:hover { background: #4A6FA5; }
+  .fade-in { animation: fadeIn 0.35s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div class="footer" id="footer">spangolita.com • Lesson 3</div>
+
+<script>
+const STEPS = [
+  {
+    id: "welcome",
+    scene: "\ud83c\uddea\ud83c\uddf8 Madrid, a warm morning...",
+    waiter: "\u00a1Buenos d\u00edas! \u00bfC\u00f3mo est\u00e1s hoy?",
+    instruction: "You just walked into a restaurant in Madrid. The waiter greets you and asks how you are.",
+    question: "How do you reply in Spanish?",
+    options: [
+      { text: "\u00a1Buenos d\u00edas! Estoy bien, gracias.", correct: true, feedback: "\u00a1Perfecto! Polite and correct!" },
+      { text: "Buenas noches, gracias.", correct: false, feedback: "Hmm... it's morning, not night! It should be 'Buenos d\u00edas'." },
+      { text: "Hola, estoy malo.", correct: false, feedback: "'Malo' means bad (as an adjective). For feelings, use 'mal' or just say 'bien'!" },
+    ],
+  },
+  {
+    id: "drink",
+    scene: "\u2615 The waiter hands you a menu...",
+    waiter: "\u00bfQuieres beber algo?",
+    instruction: "The waiter asks if you'd like something to drink. What do you say?",
+    question: "You want coffee. How do you ask for it?",
+    options: [
+      { text: "Necesito un caf\u00e9, por favor.", correct: true, feedback: "\u00a1Muy bien! Your coffee is on its way!" },
+      { text: "Quiero comer un caf\u00e9.", correct: false, feedback: "Careful! You drink (beber) coffee, you don't eat (comer) it!" },
+      { text: "No quiero agua.", correct: false, feedback: "That's a negation about water, but the waiter asked what you'd like to drink!" },
+    ],
+  },
+  {
+    id: "size",
+    scene: "\u2615 The waiter asks for details...",
+    waiter: "\u00a1Perfecto! \u00bfGrande o peque\u00f1o?",
+    instruction: "The waiter wants to know what size coffee you'd like.",
+    question: "You want a large coffee. What do you say?",
+    options: [
+      { text: "Grande, por favor.", correct: true, feedback: "\u00a1Genial! Large coffee \u2014 great choice!" },
+      { text: "Peque\u00f1o, gracias.", correct: false, feedback: "Peque\u00f1o = small. But you wanted a large one!" },
+      { text: "Bueno caf\u00e9.", correct: false, feedback: "That means 'good coffee', but the waiter asked about size!" },
+    ],
+  },
+  {
+    id: "food",
+    scene: "\ud83c\udf73 The waiter shows the breakfast menu...",
+    waiter: "\u00bfQuieres comer? Tenemos un desayuno muy bueno.",
+    instruction: "The waiter is offering breakfast. You're hungry!",
+    question: "You want to eat breakfast. How do you say it?",
+    options: [
+      { text: "S\u00ed, quiero comer. Mi desayuno, por favor.", correct: true, feedback: "\u00a1Perfecto! Breakfast is being prepared!" },
+      { text: "No quiero comer ahora.", correct: false, feedback: "But you're hungry! 'No quiero comer' means you don't want to eat." },
+      { text: "Necesito beber comida.", correct: false, feedback: "Oops! You eat (comer) food, you don't drink (beber) it!" },
+    ],
+  },
+  {
+    id: "opinion",
+    scene: "\ud83d\ude0b The food arrives...",
+    waiter: "\u00a1Aqu\u00ed est\u00e1! \u00bfEs bueno?",
+    instruction: "The waiter brought your food and asks if it's good!",
+    question: "The food is amazing! What do you say?",
+    options: [
+      { text: "\u00a1S\u00ed, es muy bueno! Me gusta mucho.", correct: true, feedback: "\u00a1Incre\u00edble! The waiter is very pleased!" },
+      { text: "Es malo, gracias.", correct: false, feedback: "Malo = bad. But the food was great!" },
+      { text: "Mi casa es grande.", correct: false, feedback: "Ha! That might be true, but the waiter asked about the food, not your house!" },
+    ],
+  },
+  {
+    id: "goodbye",
+    scene: "\ud83d\udc4b Time to say goodbye...",
+    waiter: "\u00a1Gracias! \u00bfEst\u00e1s contento?",
+    instruction: "The waiter thanks you and asks if you're happy.",
+    question: "You're very happy. How do you say goodbye?",
+    options: [
+      { text: "\u00a1S\u00ed, estoy muy contento! \u00a1Hasta pronto!", correct: true, feedback: "\u00a1Perfecto! The waiter invites you to come back!" },
+      { text: "Estoy enfermo. Hasta luego.", correct: false, feedback: "Enfermo = sick. Hopefully not from the food! \ud83d\ude04" },
+      { text: "No estoy bien. Adi\u00f3s.", correct: false, feedback: "But you loved everything! 'No estoy bien' means I'm not well." },
+    ],
+  },
+];
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+
+let step = -1, score = 0, selected = null, showFeedback = false, shuffled = [];
+const app = document.getElementById("app");
+
+function render() {
+  if (step === -1) return renderWelcome();
+  if (step >= STEPS.length) return renderResult();
+  renderGame();
+}
+
+function renderWelcome() {
+  app.innerHTML = `
+    <div class="card fade-in">
+      <div class="welcome-card">
+        <div style="font-size:48px;margin-bottom:8px">\ud83c\uddea\ud83c\uddf8</div>
+        <h1>SPANGOLITA</h1>
+        <div class="sub">I N T E R A C T I V E &nbsp; G A M E</div>
+        <div class="line"></div>
+        <h2>Restaurant in Madrid</h2>
+        <p>You just walked into a restaurant in Madrid! The waiter speaks Spanish, and you need to order food and drinks using only what you've learned so far.<br><br><strong>6 situations</strong> \u2014 each with 3 answer options.<br>Choose the correct phrase in Spanish!</p>
+        <button class="start-btn" onclick="startGame()">\u00a1Vamos! Let's go!</button>
+      </div>
+    </div>`;
+}
+
+function renderResult() {
+  const pct = Math.round((score / STEPS.length) * 100);
+  const stars = score >= 5 ? "\u2b50\u2b50\u2b50" : score >= 3 ? "\u2b50\u2b50" : "\u2b50";
+  const msg = score === 6 ? "\u00a1INCRE\u00cdBLE! Perfect score! You're practically Spanish!"
+    : score >= 4 ? "\u00a1Muy bien! Great result! Just a bit more practice and you'll be perfect!"
+    : score >= 2 ? "\u00a1Bien! Good start! Review the L3 vocabulary and try again."
+    : "\u00a1\u00c1nimo! Don't worry \u2014 review the vocabulary and come back!";
+  app.innerHTML = `
+    <div class="card fade-in">
+      <div class="result-card">
+        <div class="stars">${stars}</div>
+        <h2>Your result</h2>
+        <div class="line"></div>
+        <div class="score-big">${score}/${STEPS.length}</div>
+        <div class="pct">${pct}% correct</div>
+        <div class="msg">${msg}</div>
+        <button class="restart-btn" onclick="restart()">Play again</button>
+      </div>
+    </div>`;
+}
+
+function renderGame() {
+  const c = STEPS[step];
+  const pct = ((step + 1) / STEPS.length) * 100;
+  let optHtml = "";
+  shuffled.forEach((opt, idx) => {
+    let cls = "option-btn";
+    if (showFeedback) {
+      cls += " locked";
+      if (opt.correct) cls += " correct reveal-correct";
+      else if (idx === selected && !opt.correct) cls += " wrong";
+    }
+    optHtml += `<button class="${cls}" onclick="pick(${idx})"><span class="es">${opt.text}</span></button>`;
+  });
+
+  let fbHtml = "";
+  if (showFeedback && selected !== null) {
+    const isCorrect = shuffled[selected].correct;
+    fbHtml = `<div class="feedback ${isCorrect ? "good" : "hint"}">${isCorrect ? "\u2705 " : "\ud83d\udca1 "}${shuffled[selected].feedback}</div>`;
+  }
+
+  let nextHtml = "";
+  if (showFeedback) {
+    const label = step < STEPS.length - 1 ? "Next \u2192" : "See results \u2192";
+    nextHtml = `<button class="next-btn" onclick="next()">${label}</button>`;
+  }
+
+  app.innerHTML = `
+    <div class="progress-bar">
+      <div class="progress-info"><span>Situation ${step + 1} of ${STEPS.length}</span><span>${score} \u2713</span></div>
+      <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+    </div>
+    <div class="card fade-in">
+      <div class="scene-bar">${c.scene}</div>
+      <div class="content">
+        <div class="waiter-bubble">
+          <div class="waiter-label">\ud83e\uddd1\u200d\ud83c\udf73 WAITER</div>
+          <div class="waiter-text">${c.waiter}</div>
+        </div>
+        <p class="instruction">${c.instruction}</p>
+        <p class="question">${c.question}</p>
+        ${optHtml}
+        ${fbHtml}
+        ${nextHtml}
+      </div>
+    </div>`;
+}
+
+function startGame() { step = 0; score = 0; selected = null; showFeedback = false; shuffled = shuffle(STEPS[0].options); render(); }
+function restart() { step = -1; score = 0; selected = null; showFeedback = false; render(); }
+
+function pick(idx) {
+  if (showFeedback) return;
+  selected = idx;
+  showFeedback = true;
+  if (shuffled[idx].correct) score++;
+  render();
+}
+
+function next() {
+  step++;
+  selected = null;
+  showFeedback = false;
+  if (step < STEPS.length) shuffled = shuffle(STEPS[step].options);
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
